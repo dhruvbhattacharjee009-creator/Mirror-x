@@ -9,12 +9,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -81,8 +83,8 @@ private fun MirrorApp() {
             ) { page ->
                 when(page) {
                     "Mirror" -> MirrorScreen()
-                    "Hair" -> FeatureScreen("Hair studio", "Explore haircut ideas and save styles you want to try.", Icons.Rounded.ContentCut)
-                    "Style" -> FeatureScreen("Your style edit", "Discover outfit combinations and build your personal wardrobe.", Icons.Rounded.Checkroom)
+                    "Hair" -> HairStudioScreen()
+                    "Style" -> StyleStudioScreen()
                     "Profile" -> FeatureScreen("Your style profile", "Your preferences stay in your control.", Icons.Rounded.Person)
                     else -> HomeScreen(onMirror = { tab = "Mirror" }, onHair = { tab = "Hair" }, onStyle = { tab = "Style" })
                 }
@@ -166,6 +168,80 @@ private fun MirrorScreen() {
             }
         }
         Text("Facial landmarks will be processed on-device. No face image is uploaded by default.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun HairStudioScreen() {
+    var texture by remember { mutableStateOf(HairTexture.UNKNOWN) }
+    val profile = StyleProfile(hairTexture = texture)
+    val suggestions = StyleEngine.hairSuggestions(profile)
+    Column(
+        Modifier.fillMaxSize().background(Ink).padding(horizontal = 22.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        PageHeader("MIRROR AI / HAIR STUDIO", "Explore your next cut.", "Ideas to discuss with your barber or stylist.")
+        Text("YOUR HAIR TEXTURE", color = Gold, fontSize = 10.sp, letterSpacing = 1.8.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HairTexture.values().forEach { item ->
+                FilterChip(
+                    selected = texture == item,
+                    onClick = { texture = item },
+                    label = { Text(item.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                )
+            }
+        }
+        suggestions.forEachIndexed { index, suggestion ->
+            Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("0${index + 1}  /  HAIR EDIT", color = Gold, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text(suggestion.name, color = Cream, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                    Text(suggestion.reason, color = Muted, fontSize = 12.sp)
+                    Text(suggestion.care, color = Cream.copy(alpha = .78f), fontSize = 11.sp)
+                }
+            }
+        }
+        Text("These are creative options, not ratings. Your comfort and personal taste come first.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun StyleStudioScreen() {
+    var vibe by remember { mutableStateOf(StyleVibe.VERSATILE) }
+    val suggestions = StyleEngine.outfitSuggestions(StyleProfile(preferredVibe = vibe))
+    Column(
+        Modifier.fillMaxSize().background(Ink).padding(horizontal = 22.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        PageHeader("MIRROR AI / STYLE STUDIO", "Build your own edit.", "Outfit ideas shaped by the style direction you choose.")
+        Text("CHOOSE A VIBE", color = Gold, fontSize = 10.sp, letterSpacing = 1.8.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StyleVibe.values().forEach { item ->
+                FilterChip(
+                    selected = vibe == item,
+                    onClick = { vibe = item },
+                    label = { Text(item.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                )
+            }
+        }
+        suggestions.forEachIndexed { index, outfit ->
+            Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("LOOK 0${index + 1}  /  ${outfit.occasion.uppercase()}", color = Gold, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text(outfit.name, color = Cream, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                    outfit.pieces.forEach { piece ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Check, null, tint = Gold, modifier = Modifier.size(15.dp))
+                            Text(piece, color = Cream, fontSize = 12.sp)
+                        }
+                    }
+                    Text("Palette: ${outfit.palette.joinToString(" · ")}", color = Muted, fontSize = 11.sp)
+                    Text("Why this edit: it follows your selected ${vibe.name.lowercase()} direction.", color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        Text("No body scoring or appearance ratings—just outfit ideas you can adapt.", color = Muted, fontSize = 10.sp)
     }
 }
 
