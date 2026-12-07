@@ -13,6 +13,7 @@ import androidx.camera.core.Preview
 import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +46,7 @@ fun LiveMirrorCamera() {
     var cameraRequested by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Camera is off") }
     var landmarkCount by remember { mutableIntStateOf(0) }
+    var landmarkPoints by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
     var inferenceMs by remember { mutableLongStateOf(0L) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -80,7 +83,43 @@ fun LiveMirrorCamera() {
             }
         } else {
             val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
-            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxWidth().weight(1f))
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+                Canvas(Modifier.fillMaxSize()) {
+                    val points = landmarkPoints
+                    if (points.isNotEmpty()) {
+                        val faceOutline = listOf(10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109, 10)
+                        val leftEye = listOf(33, 160, 158, 133, 153, 144, 33)
+                        val rightEye = listOf(362, 385, 387, 263, 373, 380, 362)
+                        val lips = listOf(61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291)
+                        fun connect(indices: List<Int>) {
+                            indices.zipWithNext().forEach { (from, to) ->
+                                if (from in points.indices && to in points.indices) {
+                                    val a = points[from]
+                                    val b = points[to]
+                                    drawLine(
+                                        color = Color(0xFFD8BE91).copy(alpha = 0.78f),
+                                        start = Offset(a.first * size.width, a.second * size.height),
+                                        end = Offset(b.first * size.width, b.second * size.height),
+                                        strokeWidth = 1.25.dp.toPx()
+                                    )
+                                }
+                            }
+                        }
+                        connect(faceOutline)
+                        connect(leftEye)
+                        connect(rightEye)
+                        connect(lips)
+                        points.forEach { (x, y) ->
+                            drawCircle(
+                                color = Color(0xFFF4E8D2).copy(alpha = 0.9f),
+                                radius = 1.35.dp.toPx(),
+                                center = Offset(x * size.width, y * size.height)
+                            )
+                        }
+                    }
+                }
+            }
             Text(status, color = Color(0xFFF1EEE8), fontSize = 11.sp)
             Text(
                 if (landmarkCount > 0) "$landmarkCount landmarks · ${inferenceMs}ms inference"
@@ -88,7 +127,7 @@ fun LiveMirrorCamera() {
                 color = Color(0xFFC9A978), fontSize = 10.sp
             )
             OutlinedButton(
-                onClick = { cameraRequested = false; status = "Camera is off"; landmarkCount = 0 },
+                onClick = { cameraRequested = false; status = "Camera is off"; landmarkCount = 0; landmarkPoints = emptyList() },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(3.dp)
             ) { Text("END SESSION", color = Color(0xFFC9A978), fontSize = 9.sp, letterSpacing = 1.2.sp) }
@@ -100,15 +139,16 @@ fun LiveMirrorCamera() {
                 var cameraProvider: ProcessCameraProvider? = null
                 val engine = try {
                     FaceLandmarkerEngine(context, object : FaceLandmarkerEngine.Listener {
-                        override fun onLandmarks(pointCount: Int, timestampMs: Long) {
+                        override fun onLandmarks(points: List<Pair<Float, Float>>, timestampMs: Long) {
                             mainHandler.post {
-                                landmarkCount = pointCount
+                                landmarkPoints = points
+                                landmarkCount = points.size
                                 inferenceMs = SystemClock.uptimeMillis() - timestampMs
                                 status = if (pointCount > 0) "LANDMARK TRACKING ACTIVE" else "FACE NOT IN FRAME"
                             }
                         }
                         override fun onError(message: String) {
-                            mainHandler.post { status = "Tracking paused: $message" }
+                            mainHandler.post { landmarkPoints = emptyList(); status = "Tracking paused: $message" }
                         }
                         override fun onFrameComplete() { inFlight.set(false) }
                     })
