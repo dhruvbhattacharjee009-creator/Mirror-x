@@ -3,12 +3,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+extra["ASSET_DIR"] = "$projectDir/src/main/assets"
+apply(from = "download_tasks.gradle.kts")
+
 android {
     namespace = "ai.mirrorx.app"
     compileSdk = 36
     defaultConfig {
         applicationId = "ai.mirrorx.app"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
