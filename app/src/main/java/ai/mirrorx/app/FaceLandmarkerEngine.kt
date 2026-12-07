@@ -33,6 +33,7 @@ class FaceLandmarkerEngine(
             .setOutputFacialTransformationMatrixes(false)
             .setResultListener { result: FaceLandmarkerResult, _: MPImage ->
                 val pointCount = result.faceLandmarks().firstOrNull()?.size ?: 0
+                input.close()
                 listener.onLandmarks(pointCount, result.timestampMs())
             }
             .setErrorListener { error: RuntimeException ->
