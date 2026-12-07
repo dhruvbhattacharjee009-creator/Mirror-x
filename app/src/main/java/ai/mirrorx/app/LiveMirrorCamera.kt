@@ -56,6 +56,7 @@ fun LiveMirrorCamera() {
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF0C0D10)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeader("MIRROR ROOM / 01", "Your live workspace.", "A private space to explore styling ideas in real time.")
         if (!permissionGranted || !cameraRequested) {
             Box(
                 Modifier.fillMaxWidth().weight(1f).background(Color(0xFF17191E), RoundedCornerShape(4.dp)),
