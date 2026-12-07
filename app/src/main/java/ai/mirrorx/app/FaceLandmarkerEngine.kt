@@ -34,10 +34,11 @@ class FaceLandmarkerEngine(
             .setOutputFaceBlendshapes(false)
             .setOutputFacialTransformationMatrixes(false)
             .setResultListener { result: FaceLandmarkerResult, inputImage: MPImage ->
-                val pointCount = result.faceLandmarks().firstOrNull()?.size ?: 0
+                val landmarks = result.faceLandmarks().firstOrNull().orEmpty()
+                val normalizedPoints = landmarks.map { point -> point.x() to point.y() }
                 inputImage.close()
                 pendingImage.compareAndSet(inputImage, null)
-                listener.onLandmarks(pointCount, result.timestampMs())
+                listener.onLandmarks(normalizedPoints, result.timestampMs())
                 listener.onFrameComplete()
             }
             .setErrorListener { error: RuntimeException ->
@@ -68,7 +69,7 @@ class FaceLandmarkerEngine(
     }
 
     interface Listener {
-        fun onLandmarks(pointCount: Int, timestampMs: Long)
+        fun onLandmarks(points: List<Pair<Float, Float>>, timestampMs: Long)
         fun onError(message: String)
         fun onFrameComplete()
     }
