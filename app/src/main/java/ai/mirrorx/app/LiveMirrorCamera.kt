@@ -144,7 +144,7 @@ fun LiveMirrorCamera() {
                                 landmarkPoints = points
                                 landmarkCount = points.size
                                 inferenceMs = SystemClock.uptimeMillis() - timestampMs
-                                status = if (pointCount > 0) "LANDMARK TRACKING ACTIVE" else "FACE NOT IN FRAME"
+                                status = if (points.isNotEmpty()) "LANDMARK TRACKING ACTIVE" else "FACE NOT IN FRAME"
                             }
                         }
                         override fun onError(message: String) {
