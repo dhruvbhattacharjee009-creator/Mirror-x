@@ -213,7 +213,7 @@ private fun StudioRow(number: String, title: String, subtitle: String, icon: and
 }
 
 @Composable
-private fun PageHeader(kicker: String, title: String, subtitle: String) {
+internal fun PageHeader(kicker: String, title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(kicker.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.SemiBold)
         Text(title, color = Cream, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Light, letterSpacing = (-.7).sp)
