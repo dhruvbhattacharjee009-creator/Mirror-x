@@ -1,0 +1,1 @@
+const button=document.querySelector('#mirror');button.addEventListener('click',()=>{document.querySelector('#status').textContent='Live camera preview will be enabled in a secure browser-camera milestone. No camera has been started.';});
