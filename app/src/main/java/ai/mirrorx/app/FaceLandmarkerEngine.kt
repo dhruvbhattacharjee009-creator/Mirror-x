@@ -35,9 +35,11 @@ class FaceLandmarkerEngine(
                 val pointCount = result.faceLandmarks().firstOrNull()?.size ?: 0
                 input.close()
                 listener.onLandmarks(pointCount, result.timestampMs())
+                listener.onFrameComplete()
             }
             .setErrorListener { error: RuntimeException ->
                 listener.onError(error.message ?: "Face tracking could not continue.")
+                listener.onFrameComplete()
             }
             .build()
 
@@ -56,6 +58,7 @@ class FaceLandmarkerEngine(
     interface Listener {
         fun onLandmarks(pointCount: Int, timestampMs: Long)
         fun onError(message: String)
+        fun onFrameComplete()
     }
 
     companion object {
