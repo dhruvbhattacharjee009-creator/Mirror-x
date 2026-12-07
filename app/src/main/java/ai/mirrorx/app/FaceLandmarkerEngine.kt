@@ -6,6 +6,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Small on-device adapter around Google's pretrained MediaPipe Face Landmarker.
@@ -19,6 +20,7 @@ class FaceLandmarkerEngine(
 ) : AutoCloseable {
 
     private val landmarker: FaceLandmarker
+    private val pendingImage = AtomicReference<MPImage?>(null)
 
     init {
         val baseOptions = BaseOptions.builder()
@@ -31,13 +33,15 @@ class FaceLandmarkerEngine(
             .setNumFaces(1)
             .setOutputFaceBlendshapes(false)
             .setOutputFacialTransformationMatrixes(false)
-            .setResultListener { result: FaceLandmarkerResult, _: MPImage ->
+            .setResultListener { result: FaceLandmarkerResult, inputImage: MPImage ->
                 val pointCount = result.faceLandmarks().firstOrNull()?.size ?: 0
-                input.close()
+                inputImage.close()
+                pendingImage.compareAndSet(inputImage, null)
                 listener.onLandmarks(pointCount, result.timestampMs())
                 listener.onFrameComplete()
             }
             .setErrorListener { error: RuntimeException ->
+                pendingImage.getAndSet(null)?.close()
                 listener.onError(error.message ?: "Face tracking could not continue.")
                 listener.onFrameComplete()
             }
@@ -48,10 +52,18 @@ class FaceLandmarkerEngine(
 
     /** Submit an already-oriented frame from the camera analysis pipeline. */
     fun processFrame(image: MPImage, timestampMs: Long) {
-        landmarker.detectAsync(image, timestampMs)
+        pendingImage.set(image)
+        try {
+            landmarker.detectAsync(image, timestampMs)
+        } catch (error: RuntimeException) {
+            pendingImage.compareAndSet(image, null)
+            image.close()
+            throw error
+        }
     }
 
     override fun close() {
+        pendingImage.getAndSet(null)?.close()
         landmarker.close()
     }
 
