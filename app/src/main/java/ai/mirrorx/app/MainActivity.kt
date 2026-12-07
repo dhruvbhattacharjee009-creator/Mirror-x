@@ -223,37 +223,7 @@ private fun PageHeader(kicker: String, title: String, subtitle: String) {
 
 @Composable
 private fun MirrorScreen() {
-    var started by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(17.dp)
-    ) {
-        PageHeader("MIRROR ROOM / 01", "Your live workspace.", "A private space to explore styling ideas in real time.")
-        Box(
-            Modifier.fillMaxWidth().height(390.dp)
-                .background(Panel, RoundedCornerShape(4.dp))
-                .then(Modifier),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.CameraAlt, null, tint = Gold, modifier = Modifier.size(34.dp))
-                Text(if (started) "Camera integration pending" else "Your camera is currently off", color = Cream, fontSize = 14.sp)
-                Text(
-                    if (started) "The live camera pipeline is the next implementation milestone." else "Start only when you are ready.",
-                    color = Muted, fontSize = 10.sp
-                )
-                OutlinedButton(
-                    onClick = { started = !started },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .7f)),
-                    shape = RoundedCornerShape(3.dp)
-                ) {
-                    Text(if (started) "CLOSE SESSION" else "START SESSION", color = Gold, fontSize = 9.sp, letterSpacing = 1.3.sp)
-                }
-            }
-        }
-        Text("Camera access will be requested at the moment you enable the live experience. Face data is not uploaded by this screen.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
-    }
+    LiveMirrorCamera()
 }
 
 @Composable
