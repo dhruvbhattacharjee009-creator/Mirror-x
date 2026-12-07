@@ -11,7 +11,6 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.ImageProxy
-import androidx.camera.core.toBitmap
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
@@ -138,7 +137,7 @@ fun LiveMirrorCamera() {
                                     return@setAnalyzer
                                 }
                                 try {
-                                    val source = proxy.toBitmap()
+                                    val source = proxy.toRgbaBitmap()
                                     val transform = Matrix().apply {
                                         postRotate(proxy.imageInfo.rotationDegrees.toFloat())
                                         postScale(-1f, 1f)
@@ -172,4 +171,28 @@ fun LiveMirrorCamera() {
         }
         Text("PRIVATE SESSION  /  FRAMES PROCESSED LOCALLY", color = Color(0xFF9699A1), fontSize = 8.sp, letterSpacing = 1.3.sp)
     }
+}
+
+
+/** Converts CameraX RGBA_8888 analysis frames without relying on an optional extension. */
+private fun ImageProxy.toRgbaBitmap(): Bitmap {
+    val plane = planes.first()
+    val buffer = plane.buffer.duplicate()
+    val bytes = ByteArray(buffer.remaining())
+    buffer.get(bytes)
+    val pixels = IntArray(width * height)
+    val rowStride = plane.rowStride
+    val pixelStride = plane.pixelStride
+
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val offset = y * rowStride + x * pixelStride
+            val red = bytes[offset].toInt() and 0xFF
+            val green = bytes[offset + 1].toInt() and 0xFF
+            val blue = bytes[offset + 2].toInt() and 0xFF
+            val alpha = if (pixelStride >= 4) bytes[offset + 3].toInt() and 0xFF else 0xFF
+            pixels[y * width + x] = android.graphics.Color.argb(alpha, red, green, blue)
+        }
+    }
+    return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
 }
