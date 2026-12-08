@@ -61,3 +61,48 @@ tasks.register("verifyFaceLandmarker") {
 }
 
 tasks.named("preBuild") { dependsOn(downloadFaceLandmarker) }
+
+
+/*
+ * Google MediaPipe Hair Segmenter (Apache-2.0).
+ * Produces a two-class hair/background mask for local AR preview effects.
+ */
+val hairModelFile = file("$assetDir/hair_segmenter.tflite")
+val hairModelUrl = "https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/latest/hair_segmenter.tflite"
+val hairExpectedSha256 = "2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84"
+
+val downloadHairSegmenter = tasks.register("downloadHairSegmenter") {
+    outputs.file(hairModelFile)
+    onlyIf { !hairModelFile.exists() || hairModelFile.length() == 0L || hairModelFile.sha256Hex() != hairExpectedSha256 }
+    doLast {
+        hairModelFile.parentFile?.mkdirs()
+        val temporaryFile = file("${hairModelFile.absolutePath}.tmp")
+        try {
+            URI(hairModelUrl).toURL().openStream().use { input ->
+                Files.copy(input, temporaryFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            val actual = temporaryFile.sha256Hex()
+            if (actual != hairExpectedSha256) {
+                throw GradleException("Hair Segmenter SHA-256 mismatch. Expected $hairExpectedSha256, received $actual")
+            }
+            Files.move(temporaryFile.toPath(), hairModelFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temporaryFile.delete()
+        }
+    }
+}
+
+tasks.register("verifyHairSegmenter") {
+    dependsOn(downloadHairSegmenter)
+    doLast {
+        if (!hairModelFile.exists() || hairModelFile.length() == 0L) {
+            throw GradleException("Hair Segmenter model is missing or empty.")
+        }
+        val actual = hairModelFile.sha256Hex()
+        if (actual != hairExpectedSha256) {
+            throw GradleException("Hair Segmenter SHA-256 mismatch. Expected $hairExpectedSha256, received $actual")
+        }
+    }
+}
+
+tasks.named("preBuild") { dependsOn(downloadHairSegmenter) }
