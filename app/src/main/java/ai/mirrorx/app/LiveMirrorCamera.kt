@@ -209,6 +209,18 @@ fun LiveMirrorCamera() {
                 }
             }
         }
+        val reportShape = remember(landmarkPoints) {
+            val p = landmarkPoints
+            if (p.size > 454) {
+                val faceWidth = kotlin.math.abs(p[454].first - p[234].first)
+                val faceHeight = kotlin.math.abs(p[152].second - p[10].second)
+                val jawWidth = kotlin.math.abs(p[397].first - p[172].first)
+                val foreheadWidth = kotlin.math.abs(p[284].first - p[54].first)
+                StyleEngine.faceShapeHint(faceWidth, faceHeight, jawWidth, foreheadWidth)
+            } else FaceShapeHint.UNKNOWN
+        }
+        PersonalStyleReport(faceShapeHint = reportShape, scanAvailable = landmarkCount > 0)
+
         Text("PRIVATE SESSION  /  FRAMES PROCESSED LOCALLY", color = Color(0xFF9699A1), fontSize = 8.sp, letterSpacing = 1.3.sp)
     }
 }
