@@ -304,6 +304,7 @@ private fun StyleStudioScreen() {
                         }
                     }
                     Text("COLOUR STORY  /  ${outfit.palette.joinToString("  ·  ").uppercase()}", color = Muted, fontSize = 8.sp, letterSpacing = .9.sp)
+                    Text(outfit.reason, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
